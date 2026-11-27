@@ -1,0 +1,222 @@
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* inertial scrolling (Lenis); touch devices keep native scroll */
+  if (!calm && window.Lenis) new Lenis({ autoRaf: true, lerp: 0.065, wheelMultiplier: 0.85, anchors: { duration: 1.4, offset: -80 } });
+
+  /* mobile menu */
+  const burger = $('.burger'), menu = $('#menu');
+  const setMenu = open => { menu.classList.toggle('open', open); burger.setAttribute('aria-expanded', open); };
+  burger.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
+  menu.addEventListener('click', () => setMenu(false));
+  $$('a[href="#"]').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+
+  /* scale design-size stages to their containers */
+  const stages = $$('.stage').map(el => {
+    const box = el.parentElement;
+    el.style.setProperty('--w', el.dataset.w + 'px');
+    el.style.setProperty('--h', el.dataset.h + 'px');
+    return { el, box };
+  });
+  function fit() {
+    stages.forEach(({ el, box }) => {
+      const w = +el.dataset.w, h = +el.dataset.h;
+      const cs = getComputedStyle(box);
+      const bw = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      if (!bw) return;
+      /* on narrow screens crop the empty sides of wide panels so UI stays readable */
+      const crop = el.dataset.small && bw < 620 ? +el.dataset.small : 0;
+      const s = bw / (crop || w);
+      el.style.setProperty('--s', s);
+      el.style.marginLeft = crop ? (-(w - crop) / 2) * s + 'px' : '';
+      el.style.marginBottom = h * (s - 1) + 'px';
+      el.style.marginRight = w * (s - 1) + 'px';
+      if (box.matches('.panel')) box.style.height = h * s + 'px';
+    });
+  }
+  fit();
+  addEventListener('resize', fit);
+
+  /* reveal on scroll */
+  const io = new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add('in');
+    io.unobserve(e.target);
+  }), { threshold: 0.15 });
+  $$('[data-reveal]').forEach(el => io.observe(el));
+
+  /* stats: only the last five steps roll in, digit by digit */
+  const STEPS = 5, DURATION = 2200;
+  if (!calm) {
+    const rolls = $$('[data-count]').map(el => {
+      const end = +el.dataset.count;
+      const values = Array.from({ length: STEPS + 1 }, (_, k) => String(end - STEPS + k));
+      el.setAttribute('aria-label', end);
+      el.textContent = '';
+      const cols = [...values[STEPS]].map((last, pos) => {
+        /* distinct digits this column passes through, and the step at which each change happens */
+        const digits = [values[0][pos]], at = [];
+        values.forEach((v, k) => {
+          if (k && v[pos] !== values[k - 1][pos]) { digits.push(v[pos]); at.push(k); }
+        });
+        const col = document.createElement('span');
+        col.className = 'roll';
+        col.setAttribute('aria-hidden', 'true');
+        col.innerHTML = `<b>${last}</b><span>${digits.map(d => `<i>${d}</i>`).join('')}</span>`;
+        el.append(col);
+        return { strip: col.lastChild, at };
+      });
+      const draw = p => cols.forEach(({ strip, at }) => {
+        const offset = at.reduce((sum, k) => sum + Math.min(1, Math.max(0, p - (k - 1))), 0);
+        strip.style.transform = `translateY(${-offset * 1.1}em)`;
+      });
+      draw(0);
+      return { box: el.closest('.num'), draw };
+    });
+    const roll = ({ draw }) => new Promise(done => {
+      let start;
+      const tick = t => {
+        start ??= t;
+        const k = Math.min(1, (t - start) / DURATION);
+        draw(STEPS * (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2));
+        if (k < 1) requestAnimationFrame(tick);
+        else done();
+      };
+      requestAnimationFrame(tick);
+    });
+    /* one block at a time: the next starts when the previous has landed */
+    const co = new IntersectionObserver(async ([e]) => {
+      if (!e.isIntersecting) return;
+      co.disconnect();
+      await new Promise(r => setTimeout(r, 700));
+      for (const item of rolls) await roll(item);
+    }, { threshold: 0.6 });
+    co.observe(rolls[0].box);
+  }
+
+  /* looping blocks: run only while visible */
+  const loops = {
+    hero(el) {
+      const slides = $$('.slide', el);
+      let i = 0;
+      return { every: 3200, step() {
+        slides[i].classList.replace('on', 'out');
+        const prev = slides[i];
+        setTimeout(() => prev.classList.remove('out'), 600);
+        i = (i + 1) % slides.length;
+        slides[i].classList.add('on');
+      } };
+    },
+    sheets: el => focusCycle($$('.sheet', el)),
+    deadlines: el => focusCycle($$('.orphan', el), 1100),
+    history(el) {
+      const cycle = focusCycle($$('.source', el), 1300);
+      const label = $('[data-type]', el), full = label.dataset.type;
+      let timer;
+      return { every: cycle.every, step() {
+        if (cycle.step() !== 0) return;
+        let c = 0;
+        clearInterval(timer);
+        timer = setInterval(() => {
+          label.textContent = full.slice(0, ++c);
+          if (c >= full.length) clearInterval(timer);
+        }, 60);
+      } };
+    },
+    clients(el) {
+      const rows = $$('.crow', el), toast = $('.toast', el);
+      let i = 0;
+      const show = () => {
+        rows.forEach((r, k) => r.classList.toggle('lift', k === i));
+        toast.classList.remove('on');
+        setTimeout(() => {
+          toast.style.top = rows[i].offsetTop + rows[i].offsetHeight - 14 + 'px';
+          toast.classList.add('on');
+        }, 650);
+      };
+      rows[1].classList.add('lift');
+      i = 1;
+      show();
+      return { every: 3000, step() { i = (i + 1) % rows.length; show(); } };
+    },
+    tasks(el) {
+      const rows = $$('.trow', el), floats = $$('.float', el);
+      const pending = rows.filter(r => r.dataset.done === '0');
+      const original = pending.map(r => r.innerHTML);
+      const doneN = $('[data-done-count]', el), waitN = $('[data-wait-count]', el), bar = $('.split .done', el);
+      let i = 0;
+      floats.forEach((f, k) => setTimeout(() => f.classList.add('show'), 600 + k * 700));
+      const counts = n => {
+        doneN.textContent = 75 + n;
+        waitN.textContent = 210 - n;
+        bar.style.width = ((75 + n) / 307) * 100 + '%';
+      };
+      return { every: 2600, step() {
+        if (i === pending.length) {
+          pending.forEach((r, k) => (r.innerHTML = original[k]));
+          counts((i = 0));
+          return;
+        }
+        const r = pending[i++];
+        const tick = rows[0].querySelector('.st').innerHTML;
+        $('.st', r).innerHTML = tick;
+        for (const [cls, key] of [['dt', 'date'], ['rf', 'ref'], ['rs', 'res']]) {
+          const cell = $('.' + cls, r);
+          cell.textContent = r.dataset[key];
+          cell.classList.remove('muted');
+        }
+        r.classList.add('flash');
+        setTimeout(() => r.classList.remove('flash'), 900);
+        counts(i);
+      } };
+    },
+  };
+  function focusCycle(items, every = 1600) {
+    let i = -1;
+    return { every, step() {
+      i = (i + 1) % items.length;
+      items.forEach((it, k) => it.classList.toggle('focus', k === i));
+      return i;
+    } };
+  }
+
+  if (!calm) {
+    $$('[data-loop]').forEach(el => {
+      let loop, timer;
+      new IntersectionObserver(([e]) => {
+        el.classList.toggle('play', e.isIntersecting);
+        if (e.isIntersecting) el.classList.add('shown');
+        clearInterval(timer);
+        if (!e.isIntersecting) return;
+        loop ??= loops[el.dataset.loop](el);
+        timer = setInterval(() => !document.hidden && loop.step(), loop.every);
+      }, { threshold: 0.35 }).observe(el.closest('.hero-front, .art, .panel'));
+    });
+  } else {
+    $$('.crow')[1].classList.add('lift');
+  }
+
+  /* mouse parallax in the hero */
+  const hero = $('.hero');
+  const layers = $$('.px', hero);
+  if (!calm && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    let tx = 0, ty = 0, x = 0, y = 0, raf = 0;
+    const frame = () => {
+      x += (tx - x) * 0.07;
+      y += (ty - y) * 0.07;
+      layers.forEach(l => {
+        const d = +l.dataset.depth;
+        l.style.transform = `translate3d(${(x * d).toFixed(2)}px, ${(y * d * 0.6).toFixed(2)}px, 0)`;
+      });
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.001 ? requestAnimationFrame(frame) : 0;
+    };
+    const aim = (nx, ny) => { tx = nx; ty = ny; raf ||= requestAnimationFrame(frame); };
+    addEventListener('mousemove', e => {
+      if (scrollY > hero.offsetTop + hero.offsetHeight) return;
+      aim((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
+    }, { passive: true });
+    document.documentElement.addEventListener('mouseleave', () => aim(0, 0));
+  }
+})();
