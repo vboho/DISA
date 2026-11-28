@@ -259,8 +259,8 @@
         l.style.transform = `translate3d(${(x * d).toFixed(2)}px, ${(y * d * 0.6).toFixed(2)}px, 0)`;
       });
       /* the task card also turns in perspective to face the cursor */
-      tilted.style.setProperty('--ry', (x * 10).toFixed(2) + 'deg');
-      tilted.style.setProperty('--rx', (y * -8).toFixed(2) + 'deg');
+      tilted.style.setProperty('--ry', (x * 16).toFixed(2) + 'deg');
+      tilted.style.setProperty('--rx', (y * -13).toFixed(2) + 'deg');
       raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.001 ? requestAnimationFrame(frame) : 0;
     };
     const aim = (nx, ny) => { tx = nx; ty = ny; raf ||= requestAnimationFrame(frame); };
