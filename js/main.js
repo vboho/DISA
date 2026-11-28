@@ -39,16 +39,8 @@
   fit();
   addEventListener('resize', fit);
 
-  /* reveal on scroll */
-  const io = new IntersectionObserver(entries => entries.forEach(e => {
-    if (!e.isIntersecting) return;
-    e.target.classList.add('in');
-    io.unobserve(e.target);
-  }), { threshold: 0.15 });
-  $$('[data-reveal]').forEach(el => io.observe(el));
-
   /* stats: only the last five steps roll in, digit by digit */
-  const STEPS = 5, DURATION = 2200;
+  const STEPS = 5, DURATION = 2200, STAGGER = 450;
   if (!calm) {
     const rolls = $$('[data-count]').map(el => {
       const end = +el.dataset.count;
@@ -75,23 +67,21 @@
       draw(0);
       return { box: el.closest('.num'), draw };
     });
-    const roll = ({ draw }) => new Promise(done => {
+    const roll = ({ draw }) => {
       let start;
       const tick = t => {
         start ??= t;
         const k = Math.min(1, (t - start) / DURATION);
         draw(STEPS * (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2));
         if (k < 1) requestAnimationFrame(tick);
-        else done();
       };
       requestAnimationFrame(tick);
-    });
-    /* one block at a time: the next starts when the previous has landed */
-    const co = new IntersectionObserver(async ([e]) => {
+    };
+    /* 1, 2, 3 start with a short delay and count together */
+    const co = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       co.disconnect();
-      await new Promise(r => setTimeout(r, 700));
-      for (const item of rolls) await roll(item);
+      rolls.forEach((item, k) => setTimeout(roll, 500 + k * STAGGER, item));
     }, { threshold: 0.6 });
     co.observe(rolls[0].box);
   }
@@ -187,7 +177,6 @@
       let loop, timer;
       new IntersectionObserver(([e]) => {
         el.classList.toggle('play', e.isIntersecting);
-        if (e.isIntersecting) el.classList.add('shown');
         clearInterval(timer);
         if (!e.isIntersecting) return;
         loop ??= loops[el.dataset.loop](el);
