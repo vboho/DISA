@@ -272,8 +272,8 @@ h2{font-size:clamp(34px,3.7vw,64px);line-height:1.13;letter-spacing:-.025em}
  .js [data-loop="sheets"] .sheet.focus{scale:1.045;box-shadow:var(--shadow);transition-delay:0s}
  .js .orphan.focus{scale:1.045;box-shadow:var(--shadow);transition-delay:0s}
  .js .source.focus{scale:1.07;box-shadow:var(--shadow);transition-delay:0s}
- /* Bank card: --lift (0..1) and --float are set from the scroll position in main.js */
- .dcard:first-child{position:relative;z-index:2;translate:0 calc(var(--lift,0)*-8px + var(--float,0px));scale:calc(1 + var(--lift,0)*.06);box-shadow:0 4px 8px rgba(0,46,38,calc(var(--lift,0)*.07)),0 18px 30px -6px rgba(0,46,38,calc(var(--lift,0)*.2)),0 34px 48px -12px rgba(0,46,38,calc(var(--lift,0)*.18))}
+ /* Bank card: --lift follows the scroll, --mx/--my follow the mouse (main.js) */
+ .dcard:first-child{position:relative;z-index:2;translate:var(--mx,0px) calc(var(--lift,0)*-8px + var(--my,0px));scale:calc(1 + var(--lift,0)*.06);box-shadow:0 4px 8px rgba(0,46,38,calc(var(--lift,0)*.07)),0 18px 30px -6px rgba(0,46,38,calc(var(--lift,0)*.2)),0 34px 48px -12px rgba(0,46,38,calc(var(--lift,0)*.18))}
  .dcard:first-child .bar i{transition:none}
  .play .wires .dash{animation:flow 1.2s linear infinite}
  .float.show{animation:bob 5s ease-in-out infinite}

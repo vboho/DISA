@@ -107,22 +107,36 @@
         fill.style.transform = `scaleX(${k})`;
         label.textContent = Math.round(total * k) + '%';
       };
-      /* height follows the scroll: up near the middle of the screen, back down past it */
-      let lift = 0, air = 0;
-      const frame = t => {
+      /* height follows the scroll: up near the middle of the screen, back down past it;
+         on desktop the card also drifts after the mouse, like the hero layers */
+      let lift = 0, tx = 0, ty = 0, x = 0, y = 0, raf2 = 0;
+      const frame = () => {
         const box = el.getBoundingClientRect();
         const centre = box.top + box.height * 0.35;
         const near = Math.max(0, Math.min(1, (1 - Math.abs(centre - innerHeight / 2) / (innerHeight / 2)) / 0.75));
         const target = near * near * (3 - 2 * near);
         lift += (target - lift) * 0.08;
-        if (!target && lift < 0.002) lift = 0;
+        x += (tx - x) * 0.07;
+        y += (ty - y) * 0.07;
+        const settled = Math.abs(target - lift) + Math.abs(tx - x) + Math.abs(ty - y) < 0.003;
+        if (settled) [lift, x, y] = [target, tx, ty];
         card.style.setProperty('--lift', lift.toFixed(3));
-        card.style.setProperty('--float', (Math.sin(t / 560) * 2.5 * lift).toFixed(2) + 'px');
-        air = lift || target ? requestAnimationFrame(frame) : 0;
+        card.style.setProperty('--mx', (x * 7 * lift).toFixed(2) + 'px');
+        card.style.setProperty('--my', (y * 5 * lift).toFixed(2) + 'px');
+        raf2 = settled ? 0 : requestAnimationFrame(frame);
       };
-      const wake = () => (air ||= requestAnimationFrame(frame));
+      const wake = () => (raf2 ||= requestAnimationFrame(frame));
       addEventListener('scroll', wake, { passive: true });
       addEventListener('resize', wake);
+      if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        addEventListener('mousemove', e => {
+          if (!el.classList.contains('play')) return;
+          tx = (e.clientX / innerWidth) * 2 - 1;
+          ty = (e.clientY / innerHeight) * 2 - 1;
+          wake();
+        }, { passive: true });
+        document.documentElement.addEventListener('mouseleave', () => { tx = ty = 0; wake(); });
+      }
       wake();
       /* the bar refills on every step */
       const run = () => {
