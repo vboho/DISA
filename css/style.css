@@ -66,8 +66,8 @@ h1,h2,h3,.num{font-family:Lora,Georgia,serif;font-weight:500}
 .hero-copy{position:relative;z-index:5;width:48%;padding:clamp(40px,4.8vw,83px) 0 clamp(40px,4.6vw,79px) clamp(24px,3.7vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:40px}
 .hero-eyebrow{font-weight:500;font-size:14px;line-height:1.7;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);margin-bottom:16px}
 h1{font-size:clamp(38px,3.7vw,64px);line-height:1.15;letter-spacing:-.025em}
-h1 span,h1 em{display:block}
-h1 em{color:var(--accent);font-style:italic}
+h1 span{display:block}
+h1 em{font-style:italic}
 .hero-bottom p{max-width:350px;line-height:1.7;color:var(--body)}
 .hero-bottom strong{font-weight:600;display:block}
 .actions{display:flex;gap:16px;margin-top:40px;flex-wrap:wrap}
