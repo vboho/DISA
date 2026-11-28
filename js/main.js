@@ -99,6 +99,34 @@
         slides[i].classList.add('on');
       } };
     },
+    bank(el) {
+      const card = $('.dcard', el), fill = $('.bar i', card), label = $('.task-meta b:last-child', card);
+      const total = parseFloat(label.textContent);
+      let raf, waiting;
+      const draw = k => {
+        fill.style.transform = `scaleX(${k})`;
+        label.textContent = Math.round(total * k) + '%';
+      };
+      /* the card stays in the air; the bar refills on every step */
+      const run = () => {
+        cancelAnimationFrame(raf);
+        clearTimeout(waiting);
+        draw(0);
+        card.classList.add('up');
+        waiting = setTimeout(() => {
+          let start;
+          const tick = t => {
+            start ??= t;
+            const k = Math.min(1, (t - start) / 1800);
+            draw(1 - Math.pow(1 - k, 3));
+            if (k < 1) raf = requestAnimationFrame(tick);
+          };
+          raf = requestAnimationFrame(tick);
+        }, 700);
+      };
+      run();
+      return { every: 5200, step: run };
+    },
     sheets: el => focusCycle($$('.sheet', el)),
     deadlines: el => focusCycle($$('.orphan', el), 1100),
     history(el) {
