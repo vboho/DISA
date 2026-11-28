@@ -262,6 +262,11 @@ h2{font-size:clamp(34px,3.7vw,64px);line-height:1.13;letter-spacing:-.025em}
 .dcard .due{background:#f1f2f2}
 .dcard .t-beige{background:#f8efdc;color:#cca370}.dcard .t-blue{background:#e9eef5;color:#6d8ed9}.dcard .t-red{background:#ffdbdd;color:#ff755c}
 
+/* headings filled on scroll */
+.word{white-space:nowrap}
+h2.fill .ch{color:#ababab;transition:color .3s}
+h2.fill .ch.on{color:#363434}
+
 /* motion */
 @media (prefers-reduced-motion:no-preference){
  .js .load{animation:rise .9s var(--ease) both;animation-delay:calc(var(--d,0)*130ms + 80ms)}

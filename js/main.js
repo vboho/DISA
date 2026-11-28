@@ -266,4 +266,53 @@
     }, { passive: true });
     document.documentElement.addEventListener('mouseleave', () => aim(0, 0));
   }
+
+  /* section headings fill with colour letter by letter while scrolling */
+  if (!calm) {
+    const heads = $$('main h2').map(h => {
+      h.setAttribute('aria-label', h.innerText.replace(/\s+/g, ' ').trim());
+      const letters = [];
+      const split = node => [...node.childNodes].forEach(child => {
+        if (child.nodeType === 1) return split(child);
+        const parts = child.textContent.split(/(\s+)/).filter(Boolean).map(part => {
+          if (!part.trim()) return document.createTextNode(part);
+          const word = document.createElement('span');
+          word.className = 'word';
+          word.setAttribute('aria-hidden', 'true');
+          for (const ch of part) {
+            const letter = document.createElement('span');
+            letter.className = 'ch';
+            letter.textContent = ch;
+            word.append(letter);
+            letters.push(letter);
+          }
+          return word;
+        });
+        child.replaceWith(...parts);
+      });
+      split(h);
+      h.classList.add('fill');
+      return { h, letters, filled: 0 };
+    });
+    let queued = 0;
+    const paint = () => {
+      queued = 0;
+      heads.forEach(item => {
+        /* starts when the heading enters from below, full once it is just above the middle */
+        /* a heading near the page end can't get that high, so it finishes where the page stops */
+        const top = item.h.getBoundingClientRect().top, from = innerHeight * 0.92;
+        const left = document.documentElement.scrollHeight - innerHeight - scrollY;
+        const to = Math.max(innerHeight * 0.42, top - left + 2);
+        const p = (from - top) / Math.max(1, from - to);
+        const n = Math.round(Math.max(0, Math.min(1, p)) * item.letters.length);
+        if (n === item.filled) return;
+        item.letters.forEach((l, k) => l.classList.toggle('on', k < n));
+        item.filled = n;
+      });
+    };
+    const queue = () => (queued ||= requestAnimationFrame(paint));
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue);
+    paint();
+  }
 })();
