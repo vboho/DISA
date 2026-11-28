@@ -82,7 +82,9 @@ h1 em{font-style:italic}
 .collage{left:144px;top:173px;width:545px;height:236px}
 .girl{left:32px;top:31px;width:723px;height:737px}
 .glass{background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:var(--shadow)}
-.hero-card{position:absolute;left:417px;top:346px;width:355px;height:185px;border-radius:12px}
+.hero-card{position:absolute;left:417px;top:346px;width:355px;height:185px;border-radius:12px;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+/* the entry animation must let go of transform afterwards, or the tilt can't apply */
+.js .hero-card.load{animation-fill-mode:backwards}
 .slide{position:absolute;inset:0;padding:16px;opacity:0;transform:translateY(14px);transition:opacity .45s,transform .45s var(--ease)}
 .slide.on{opacity:1;transform:none;transition-delay:.12s}
 .slide.out{opacity:0;transform:translateY(-14px);transition-delay:0s}
