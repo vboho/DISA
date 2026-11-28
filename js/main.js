@@ -107,12 +107,28 @@
         fill.style.transform = `scaleX(${k})`;
         label.textContent = Math.round(total * k) + '%';
       };
-      /* the card stays in the air; the bar refills on every step */
+      /* height follows the scroll: up near the middle of the screen, back down past it */
+      let lift = 0, air = 0;
+      const frame = t => {
+        const box = el.getBoundingClientRect();
+        const centre = box.top + box.height * 0.35;
+        const near = Math.max(0, Math.min(1, (1 - Math.abs(centre - innerHeight / 2) / (innerHeight / 2)) / 0.75));
+        const target = near * near * (3 - 2 * near);
+        lift += (target - lift) * 0.08;
+        if (!target && lift < 0.002) lift = 0;
+        card.style.setProperty('--lift', lift.toFixed(3));
+        card.style.setProperty('--float', (Math.sin(t / 560) * 2.5 * lift).toFixed(2) + 'px');
+        air = lift || target ? requestAnimationFrame(frame) : 0;
+      };
+      const wake = () => (air ||= requestAnimationFrame(frame));
+      addEventListener('scroll', wake, { passive: true });
+      addEventListener('resize', wake);
+      wake();
+      /* the bar refills on every step */
       const run = () => {
         cancelAnimationFrame(raf);
         clearTimeout(waiting);
         draw(0);
-        card.classList.add('up');
         waiting = setTimeout(() => {
           let start;
           const tick = t => {
@@ -122,7 +138,7 @@
             if (k < 1) raf = requestAnimationFrame(tick);
           };
           raf = requestAnimationFrame(tick);
-        }, 700);
+        }, 500);
       };
       run();
       return { every: 5200, step: run };
