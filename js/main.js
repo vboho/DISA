@@ -157,6 +157,18 @@
       run();
       return { every: 5200, step: run };
     },
+    /* the pill leaves upwards, the next one arrives from below */
+    pills(el) {
+      const pills = $$('.hpill', el);
+      let i = 0;
+      return { every: 2800, step() {
+        const prev = pills[i];
+        prev.classList.replace('on', 'out');
+        setTimeout(() => prev.classList.remove('out'), 700);
+        i = (i + 1) % pills.length;
+        pills[i].classList.add('on');
+      } };
+    },
     sheets: el => focusCycle($$('.sheet', el)),
     deadlines: el => focusCycle($$('.orphan', el), 1100),
     history(el) {
@@ -239,7 +251,7 @@
         if (!e.isIntersecting) return;
         loop ??= loops[el.dataset.loop](el);
         timer = setInterval(() => !document.hidden && loop.step(), loop.every);
-      }, { threshold: 0.35 }).observe(el.closest('.hero-front, .art, .panel'));
+      }, { threshold: 0.35 }).observe(el.closest('.hero-front, .art, .panel') || el);
     });
   } else {
     $$('.crow')[1].classList.add('lift');

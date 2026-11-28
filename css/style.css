@@ -65,9 +65,17 @@ h1,h2,h3,.num{font-family:Lora,Georgia,serif;font-weight:500}
 .hero{position:relative;background:var(--surface);border-radius:8px 8px 0 0;min-height:min(768px,max(600px,44.44vw));display:flex;overflow:hidden;isolation:isolate}
 .hero-copy{position:relative;z-index:5;width:48%;padding:clamp(40px,4.8vw,83px) 0 clamp(40px,4.6vw,79px) clamp(24px,3.7vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:40px}
 .hero-eyebrow{font-weight:500;font-size:14px;line-height:1.7;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);margin-bottom:16px}
-h1{font-size:clamp(38px,3.7vw,64px);line-height:1.15;letter-spacing:-.025em}
+.hero-copy{--h1:clamp(38px,3.7vw,64px)}
+h1{font-size:var(--h1);line-height:1.15;letter-spacing:-.025em}
 h1 span{display:block}
 h1 em{font-style:italic}
+.hero-title{position:relative}
+/* rotating pill next to "Practice" */
+.hero-pills{position:absolute;left:calc(var(--h1)*3.83);top:calc(var(--h1)*.67 - 20px);width:290px;height:40px;overflow:hidden;list-style:none;margin:0;padding:0}
+.hpill{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;height:40px;padding:0 15px;border:1px solid #a9b6c4;border-radius:20px;font-size:12px;color:#006f69;white-space:nowrap;opacity:0;transform:translateY(100%);visibility:hidden}
+.hpill .i{width:14px;height:14px}
+.hpill.on{opacity:1;transform:none;visibility:visible;transition:transform .65s cubic-bezier(.65,0,.35,1),opacity .65s}
+.hpill.out{opacity:0;transform:translateY(-100%);visibility:visible;transition:transform .65s cubic-bezier(.65,0,.35,1),opacity .45s}
 .hero-bottom p{max-width:350px;line-height:1.7;color:var(--body)}
 .hero-bottom strong{font-weight:600;display:block}
 .actions{display:flex;gap:16px;margin-top:40px;flex-wrap:wrap}
@@ -353,3 +361,6 @@ a:hover>.tx>span,a:focus-visible>.tx>span{transform:translateY(-100%)}
 .topbar .nav{z-index:2}
 main{padding-top:80px}
 html:not(.lenis){scroll-padding-top:80px}
+@media (max-width:1000px){
+ .hero-pills{position:relative;left:0;top:0;margin-top:16px;width:auto}
+}
